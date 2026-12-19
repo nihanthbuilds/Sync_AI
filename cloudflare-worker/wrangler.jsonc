@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "relay-mindbridge",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "relay-mindbridge-db",
+      "database_id": "398c4136-bc68-4e3a-afe5-8cfe2510929a"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "syncai.starnodes.fun",
+      "custom_domain": true
+    },
+    {
+      "pattern": "mindbridge.starnodes.fun",
+      "custom_domain": true
+    }
+  ]
+}

@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sync_Ai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css?v=11" />
+</head>
+<body>
+  <!-- Subtle Ambient Deep-Space Gradient Orbs -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-indigo"></div>
+  </div>
+
+  <!-- Clean Glassmorphic Login / Sign-Up Gate -->
+  <section class="auth-overlay hidden" id="authOverlay" aria-label="Sign in to Sync_Ai">
+    <div class="auth-card glass-surface">
+      <div class="auth-brand">
+        <span class="brand-orb auth-orb" aria-hidden="true"></span>
+        <div>
+          <h1 class="auth-title">Sync_Ai</h1>
+          <p class="auth-sub">Private multi-model workspace with persistent Hindsight memory</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+        <button class="auth-tab-btn active" id="authTabLogin" type="button" role="tab" aria-selected="true">Sign In</button>
+        <button class="auth-tab-btn" id="authTabSignup" type="button" role="tab" aria-selected="false">Sign Up</button>
+      </div>
+
+      <form class="auth-form" id="authForm" novalidate>
+        <div class="auth-field hidden" id="authNameWrap">
+          <label class="field-label" for="authNameInput">Full Name</label>
+          <input type="text" id="authNameInput" class="glass-input" placeholder="e.g., Alex Rivera" autocomplete="name" />
+        </div>
+
+        <div class="auth-field">
+          <label class="field-label" for="authEmailInput">Email Address</label>
+          <input type="email" id="authEmailInput" class="glass-input" placeholder="you@domain.com" autocomplete="email" required />
+        </div>
+
+        <div class="auth-field" id="authPasswordWrap">
+          <div class="auth-label-row">
+            <label class="field-label" for="authPasswordInput">Password</label>
+            <button type="button" class="auth-link-btn" id="forgotPasswordBtn">Forgot password?</button>
+          </div>
+          <input type="password" id="authPasswordInput" class="glass-input" placeholder="Minimum 6 characters" autocomplete="current-password" required />
+        </div>
+
+        <div class="auth-field hidden" id="authResetCodeWrap">
+          <label class="field-label" for="authResetCodeInput">6-Digit Reset Code</label>
+          <input type="text" id="authResetCodeInput" class="glass-input auth-otp-input" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
+        </div>
+
+        <div class="auth-field hidden" id="authNewPasswordWrap">
+          <label class="field-label" for="authNewPasswordInput">New Password</label>
+          <input type="password" id="authNewPasswordInput" class="glass-input" placeholder="Minimum 6 characters" autocomplete="new-password" />
+        </div>
+
+        <div class="auth-error hidden" id="authErrorBox" role="alert"></div>
+        <div class="auth-success hidden" id="authSuccessBox" role="status"></div>
+
+        <button class="primary-btn auth-submit-btn" id="authSubmitBtn" type="submit">
+          Sign In to Workspace
+        </button>
+
+        <div class="auth-secondary-row hidden" id="authResetSecondaryRow">
+          <button type="button" class="auth-link-btn" id="authToggleResetStepBtn">I already have a code</button>
+          <button type="button" class="auth-link-btn" id="authBackToLoginBtn">Back to Sign In</button>
+        </div>
+      </form>
+
+      <p class="auth-footnote">
+        Each account gets its own isolated projects, private chat history, Hindsight memory banks, and personal API keys.
+      </p>
+    </div>
+  </section>
+
+  <div class="app-shell hidden" id="appShell">
+    <!-- Shared Drawer Backdrop Overlay (inside app-shell stacking context, below drawers z-50) -->
+    <div class="drawer-backdrop hidden" id="drawerBackdrop" aria-hidden="true"></div>
+    <!-- Left Slide-Over Glass Drawer: Projects, Workspace Snapshot, Logs & Hindsight Links -->
+    <aside class="overlay-drawer drawer-left glass-surface" id="leftDrawer" aria-label="Projects and Workspace">
+      <div class="drawer-top-bar">
+        <div class="brand-lockup">
+          <span class="brand-orb" aria-hidden="true"></span>
+          <span class="brand-name">Sync_Ai</span>
+        </div>
+        <button class="icon-btn" id="closeLeftDrawerBtn" type="button" aria-label="Close workspace sidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <button class="new-project-btn" id="openNewProjectBtn" type="button">
+        <span>+ New Project</span>
+      </button>
+
+      <div class="drawer-scroll">
+        <div class="section-label">Workspaces</div>
+        <div class="project-list" id="projectList"></div>
+
+        <!-- Workspace Snapshot & Runtime Logs live cleanly inside Left Sidebar -->
+        <div class="workspace-card glass-inset" id="projectSnapshot">
+          <div class="snapshot-header">
+            <span class="snapshot-title">Active Workspace</span>
+            <span class="snapshot-pct" id="snapshotProgressText">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="snapshotProgressBar" style="width: 0%"></div>
+          </div>
+
+          <div class="snapshot-sublabel">Recent Runtime Logs</div>
+          <div class="error-logs-mini" id="snapshotErrorLogs"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="footer-link" id="controlPlaneLink" href="https://ui.hindsight.vectorize.io" target="_blank" rel="noopener">
+          <span class="status-dot" id="hindsightDot"></span>
+          <span id="controlPlaneLabel">Hindsight Control Plane</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M7 17L17 7M7 7h10v10" />
+          </svg>
+        </a>
+        <div class="sidebar-user-card" id="sidebarUserCard">
+          <div class="sidebar-user-avatar" id="sidebarUserAvatar">R</div>
+          <div class="sidebar-user-meta">
+            <div class="sidebar-user-name" id="sidebarUserName">Workspace</div>
+            <div class="sidebar-user-email" id="sidebarUserEmail">Signed in</div>
+          </div>
+          <button class="sidebar-logout-btn" id="sidebarLogoutBtn" type="button" title="Sign Out">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Ultra-Slim 56px Top Header Bar -->
+    <header class="top-header">
+      <div class="header-left">
+        <button class="icon-btn" id="openLeftDrawerBtn" type="button" title="Projects &amp; Logs" aria-label="Open workspace sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <span class="header-brand">Sync_Ai</span>
+      </div>
+
+      <!-- Center Clickable Active Project Pill (Quick Project Switcher) -->
+      <div class="header-center project-switcher-anchor">
+        <button class="project-pill" id="projectSwitcherBtn" type="button" aria-haspopup="listbox" aria-expanded="false">
+          <span class="project-pill-text" id="activeProjectName">My Workspace</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+
+        <div class="glass-popover project-popover hidden" id="projectPopover" role="listbox">
+          <div class="popover-head">
+            <span>Switch Workspace</span>
+            <button class="popover-mini-link" id="popoverNewProjectBtn" type="button">+ New</button>
+          </div>
+          <div class="project-popover-list" id="projectPopoverList"></div>
+        </div>
+      </div>
+
+      <!-- Right: Sleek Memory Drawer Pill, Admin-Only Badge & Compact Gear Menu -->
+      <div class="header-right">
+        <button class="admin-pill-btn hidden" id="headerAdminBtn" type="button" title="Admin Panel (Users &amp; API Keys)">
+          <span>🛡</span>
+          <span class="admin-pill-label">Admin</span>
+        </button>
+
+        <div class="header-menu-anchor">
+          <button class="icon-btn" id="headerMenuBtn" type="button" title="Tools &amp; Account" aria-label="Open tools and account menu" aria-expanded="false">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.01 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+
+          <div class="glass-popover header-menu-popover hidden" id="headerMenuPopover">
+            <div class="menu-row-switch">
+              <div>
+                <div class="menu-item-title">Hindsight Memory</div>
+                <div class="menu-item-sub" id="menuMemoryModeLabel">Active · Shared across models</div>
+              </div>
+              <div class="segmented-mini" role="group" aria-label="Memory mode">
+                <button class="seg-mini-btn active" id="memOnBtn" type="button">ON</button>
+                <button class="seg-mini-btn" id="memOffBtn" type="button">OFF</button>
+              </div>
+            </div>
+            <div class="menu-divider"></div>
+            <button class="menu-action-btn hidden" id="openAdminPanelBtn" type="button">
+              <span>🛡</span>
+              <span>Admin Panel</span>
+            </button>
+            <div class="menu-divider"></div>
+            <div class="menu-account-row">
+              <span class="menu-account-email" id="menuUserEmail">Signed in</span>
+              <button class="menu-signout-link" id="menuLogoutBtn" type="button">Sign Out</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="memory-pill-btn" id="openMemoryDrawerBtn" type="button" title="Open Memory Transparency drawer">
+          <span class="memory-status-dot" id="headerMemoryDot"></span>
+          <span class="memory-pill-label">Memory</span>
+          <span class="memory-pill-count" id="headerMemoryCount">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Full-Width Airy Center Chat Canvas -->
+    <main class="chat-canvas" id="chatCanvas">
+      <div class="chat-column" id="chatFeed" aria-live="polite"></div>
+    </main>
+
+    <!-- Floating Glassmorphic Bottom Composer Bar (Exact Gemini Style) -->
+    <div class="composer-dock">
+      <div class="composer-box" id="composerBox">
+        <input type="file" id="fileAttachInput" class="hidden" multiple />
+        <div class="composer-attachments hidden" id="composerAttachments"></div>
+        <div class="voice-status-bar hidden" id="voiceStatusBar">
+          <span class="voice-pulse-dot" aria-hidden="true"></span>
+          <span id="voiceStatusText">Listening...</span>
+          <button type="button" class="mini-action-btn" id="voiceStopBtn">Stop</button>
+        </div>
+        <textarea
+          id="promptInput"
+          rows="1"
+          placeholder="Ask Sync_Ai anything..."
+          aria-label="Message Sync_Ai"
+        ></textarea>
+
+        <div class="composer-toolbar">
+          <div class="composer-left">
+            <button
+              class="tool-icon-btn"
+              id="attachFileBtn"
+              type="button"
+              title="Attach image, PDF, or any file"
+              aria-label="Attach image or file"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+            </button>
+
+            <!-- Inline Model Switcher Pill -->
+            <div class="model-switcher-anchor">
+              <button class="model-pill" id="modelPillBtn" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="model-dot" id="modelPillDot"></span>
+                <span class="model-pill-label" id="modelPillLabel">Gemini 3.5 Flash Lite</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+
+              <div class="glass-popover model-popover hidden" id="modelPopover" role="listbox">
+                <div class="popover-head">
+                  <span>Switch Model · Shared Memory</span>
+                  <span class="popover-badge">Zero Amnesia</span>
+                </div>
+                <div class="model-popover-list" id="modelPopoverList"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer-right">
+            <button
+              class="tool-icon-btn"
+              id="voiceToTextBtn"
+              type="button"
+              title="Voice to text (dictate into prompt)"
+              aria-label="Voice to text dictation"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="23" />
+                <line x1="8" y1="23" x2="16" y2="23" />
+              </svg>
+            </button>
+
+            <button
+              class="tool-icon-btn"
+              id="voiceChatToggleBtn"
+              type="button"
+              title="Voice Chat: AI speaks replies aloud (OFF)"
+              aria-label="Toggle Voice Chat auto-speak"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+            </button>
+
+            <button class="send-btn" id="sendBtn" type="button" aria-label="Send message">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 19V5M5 12l7-7 7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Slide-Over Glass Drawer: Memory Transparency & Learning Curve -->
+    <aside class="overlay-drawer drawer-right glass-surface" id="memoryDrawer" aria-label="Memory Transparency">
+      <div class="drawer-top-bar">
+        <div>
+          <h2 class="drawer-title">Memory Transparency</h2>
+          <p class="drawer-sub" id="drawerEngineStatus">Checking Hindsight engine...</p>
+        </div>
+        <button class="icon-btn" id="closeMemoryDrawerBtn" type="button" aria-label="Close memory drawer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-scroll">
+        <!-- Learning Curve Milestone Card (Moved inside Drawer) -->
+        <div class="learning-card glass-inset" id="learningStrip">
+          <div class="curve-head">
+            <span>Hindsight Learning Curve</span>
+            <span class="badge-muted" id="activeStagePill">Interaction 1</span>
+          </div>
+          <div class="curve-steps">
+            <div class="curve-step" data-level="1">
+              <span class="curve-dot"></span>
+              <span><strong>1:</strong> Generic</span>
+            </div>
+            <div class="curve-line"></div>
+            <div class="curve-step" data-level="5">
+              <span class="curve-dot"></span>
+              <span><strong>5:</strong> Schema &amp; Bugs</span>
+            </div>
+            <div class="curve-line"></div>
+            <div class="curve-step" data-level="20">
+              <span class="curve-dot"></span>
+              <span><strong>20:</strong> Codebase Mastery</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="drawer-metrics">
+          <div class="metric-card glass-inset">
+            <div class="metric-val" id="metricMemoryCount">0</div>
+            <div class="metric-lbl">Facts</div>
+          </div>
+          <div class="metric-card glass-inset">
+            <div class="metric-val" id="metricRedactions">0</div>
+            <div class="metric-lbl">Stripped</div>
+          </div>
+          <div class="metric-card glass-inset">
+            <div class="metric-val" id="metricInteractions">0</div>
+            <div class="metric-lbl">Turns</div>
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-section-header">
+            <span>Hindsight Reflect</span>
+            <button class="mini-action-btn" id="runReflectBtn" type="button">Run Reflect</button>
+          </div>
+          <div class="reflect-box glass-inset" id="reflectOutput">
+            Run <strong>Reflect</strong> to synthesize architecture decisions, recurring bugs, and team conventions across models.
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-section-header">
+            <span>Learned Memories</span>
+            <button class="mini-action-btn" id="toggleLearnedMemoriesBtn" type="button">Hide</button>
+          </div>
+          <div class="memory-cards" id="memoryCards"></div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-section-header">
+            <span>Sprint Tasks</span>
+          </div>
+          <div class="task-list" id="drawerTaskList"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Admin-Only Panel Modal (Users/Emails & API Keys) -->
+  <div class="modal-backdrop hidden" id="adminModal">
+    <div class="modal-card glass-surface modal-wide">
+      <div class="modal-header">
+        <div>
+          <span class="judge-eyebrow">Admin Only</span>
+          <h3>Sync_Ai Admin Panel</h3>
+          <p class="modal-sub">View registered users &amp; emails and manage platform API keys. Hidden from standard users.</p>
+        </div>
+        <button class="icon-btn" data-close-modal="adminModal" type="button" aria-label="Close admin panel">✕</button>
+      </div>
+
+      <div class="admin-tabs" role="tablist">
+        <button class="admin-tab-btn active" id="adminTabUsers" type="button" role="tab" aria-selected="true">Users &amp; Emails</button>
+        <button class="admin-tab-btn" id="adminTabKeys" type="button" role="tab" aria-selected="false">API Keys &amp; Models</button>
+      </div>
+
+      <!-- Tab 1: Registered Users & Emails -->
+      <div class="admin-tab-pane" id="adminPaneUsers">
+        <div class="admin-users-toolbar">
+          <input type="search" id="adminUserSearchInput" class="glass-input" placeholder="Filter by email or name..." />
+          <span class="badge-muted" id="adminUsersCountBadge">0 users</span>
+        </div>
+        <div class="admin-users-list" id="adminUsersList"></div>
+      </div>
+
+      <!-- Tab 2: API Keys & Provider Configuration -->
+      <div class="admin-tab-pane hidden" id="adminPaneKeys">
+        <div class="settings-grid">
+          <div class="settings-block glass-inset">
+            <h4>Hindsight Memory Backend</h4>
+            <div class="radio-row">
+              <label><input type="radio" name="hindsightMode" value="docker" /> Self-Hosted Docker (<code>:8888</code> / UI <code>:9999</code>)</label>
+              <label><input type="radio" name="hindsightMode" value="cloud" /> Hindsight Cloud (Promo: <code>MEMHACK1218</code> = $50 credits)</label>
+            </div>
+            <label class="field-label">Base URL</label>
+            <input type="text" id="hindsightBaseUrlInput" class="glass-input" placeholder="https://api.hindsight.ai or http://localhost:8888" />
+            <label class="field-label">Hindsight API Key</label>
+            <div class="key-input-row">
+              <input type="password" id="hindsightApiKeyInput" class="glass-input" placeholder="hsk_... or hs_..." />
+              <button class="mini-action-btn toggle-key-vis-btn" type="button" data-target="hindsightApiKeyInput" title="Show/Hide key">Show</button>
+            </div>
+          </div>
+
+          <div class="settings-block glass-inset">
+            <h4>Zero-Stop 429 Auto-Failover</h4>
+            <p class="small-note">
+              Configure the automatic fallback order used across all user workspaces whenever any provider hits a <code>429</code> rate limit.
+            </p>
+            <label class="field-label">Auto-Failover Chain (comma-separated)</label>
+            <input type="text" id="failoverChainInput" class="glass-input" value="gemini,claude,groq,chatgpt,nvidia,grok" />
+          </div>
+        </div>
+
+        <div class="settings-block glass-inset" style="margin-top: 12px;">
+          <h4>Password Reset Email Delivery (Resend / Brevo)</h4>
+          <p class="small-note">
+            Required to send 6-digit password reset codes when users click <strong>Forgot password?</strong>. Paste either a <strong>Brevo</strong> or <strong>Resend</strong> API key.
+          </p>
+          <div class="settings-grid" style="margin-top: 8px;">
+            <div>
+              <label class="field-label">From Email Address</label>
+              <input type="email" id="adminEmailFromInput" class="glass-input" placeholder="noreply@starnodes.fun or verified sender" />
+            </div>
+            <div>
+              <label class="field-label">Resend API Key</label>
+              <div class="key-input-row">
+                <input type="password" id="adminResendKeyInput" class="glass-input" placeholder="re_... (optional)" />
+                <button class="mini-action-btn toggle-key-vis-btn" type="button" data-target="adminResendKeyInput">Show</button>
+              </div>
+            </div>
+          </div>
+          <label class="field-label">Brevo API Key (Free 300 emails/day, works with verified Gmail sender)</label>
+          <div class="key-input-row">
+            <input type="password" id="adminBrevoKeyInput" class="glass-input" placeholder="xkeysib-... (optional)" />
+            <button class="mini-action-btn toggle-key-vis-btn" type="button" data-target="adminBrevoKeyInput">Show</button>
+          </div>
+        </div>
+
+        <div class="settings-block glass-inset" style="margin-top: 12px;">
+          <h4>LLM Provider API Keys &amp; Models</h4>
+          <div class="provider-settings-grid" id="providerSettingsGrid"></div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="admin-save-status" id="adminSaveStatus"></div>
+          <div class="footer-right-btns">
+            <button class="ghost-btn" data-close-modal="adminModal" type="button">Close</button>
+            <button class="primary-btn" id="saveAdminSettingsBtn" type="button">Save API Keys</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Project Modal (No Hindsight bank_id, No Tech Stack) -->
+  <div class="modal-backdrop hidden" id="newProjectModal">
+    <div class="modal-card glass-surface">
+      <div class="modal-header">
+        <h3>New Project</h3>
+        <button class="icon-btn" data-close-modal="newProjectModal" type="button" aria-label="Close modal">✕</button>
+      </div>
+      <label class="field-label">Project Name</label>
+      <input type="text" id="newProjectName" class="glass-input" placeholder="e.g., PayPulse Checkout Service" />
+      <label class="field-label">Description</label>
+      <input type="text" id="newProjectDesc" class="glass-input" placeholder="Brief summary of your workspace" />
+      <div class="modal-footer">
+        <div></div>
+        <div class="footer-right-btns">
+          <button class="ghost-btn" data-close-modal="newProjectModal" type="button">Cancel</button>
+          <button class="primary-btn" id="createProjectSubmitBtn" type="button">Create Project</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=11"></script>
+</body>
+</html>
